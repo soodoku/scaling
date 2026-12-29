@@ -7,7 +7,8 @@
 \definecolor{bluish}{rgb}{0.05,0.05,0.85}
 
 \usepackage[margin=1in]{geometry}
-\usepackage[linkcolor=black,
+\usepackage[hyperfootnotes=false,
+            linkcolor=black,
             colorlinks=true,
             urlcolor=black,
             pdfstartview={XYZ null null 1.00},
@@ -77,7 +78,7 @@
 
 \author{Atul Dhingra\thanks{USA, \textsf{dhingra.atul92@gmail.com}} \and Gaurav Sood\thanks{USA;  \textsf{gsood07@gmail.com}.}}
 
-\date{\today}
+\date{December 28, 2026}
 
 \begin{document}
 \maketitle
@@ -85,7 +86,7 @@
 
 \begin{abstract}
 
-How do you scale a machine learning product at a startup? In particular, how do you serve a greater volume, velocity, and variety of queries cost-effectively? We break down costs into variable costs—the cost of serving the model and performant—and fixed costs—the cost of developing and training new models. We propose a framework for conceptualizing these costs, breaking them into finer categories, and limn ways to reduce costs. Lastly, since in our experience, the most expensive fixed cost of a machine learning system is the cost of identifying the root causes of failures and driving continuous improvement, we present a way to conceptualize the issues and share our methodology for the same.
+How do you scale a machine learning product at a startup? In particular, how do you serve a greater volume, velocity, and variety of queries cost-effectively? We break down costs into variable costs—the cost of serving the model and maintaining its performance—and fixed costs—the cost of developing and training new models. We propose a framework for conceptualizing these costs, breaking them into finer categories, and limn ways to reduce costs. Lastly, since in our experience, the most expensive fixed cost of a machine learning system is the cost of identifying the root causes of failures and driving continuous improvement, we present a way to conceptualize the issues and share our methodology for the same.
 \smallskip
 
 \textbf{Keywords:} scaling, startups, machine learning
@@ -117,7 +118,7 @@ Given the cost structure and cost rationalization opportunities, we split the va
                 \item \textbf{Memory.} The GPU memory required to load an ML model to make predictions on the target deployment platform can be affected by numerical precision, e.g., fp32, fp16, int8, the number of parameters in a model, etc. Memory requirements affect the cost for two reasons. Memory costs money. For instance, with a fixed number of FLOPs, a GPU with larger memory costs more. Second, memory can be seen as a constraint on the deployment options that are available. For instance, if the model cannot fit an on-premise device, a GPU, or a VM, you have to go with the cloud, a pricier GPU, and a pricier VM respectively.
                 \item \textbf{Compute.} The total number of MAC or FLOPs needed for making a prediction. It is a function of the model capacity (the depth and the width of the network). 
         \end{itemize}
-           We can reduce the model's memory and compute footprint using techniques like Knowledge Distillation \citep{hinton2015distilling}, Quantization, Graph surgery, TensorRT, etc. But it is useful to not assume the impact of these methods on latency. We have encountered cases where model distillation reduced the number of parameters by 500x but still increased the latency because of the sequence and the nature of the calls.
+           We can reduce the model's memory and compute footprint using techniques like distillation \citep{hinton2015distilling}, quantization, graph surgery, TensorRT, etc. But it is useful to not assume the impact of these methods on latency. We have encountered cases where model distillation reduced the number of parameters by 500x but still increased the latency because of the sequence and the nature of the calls.
     \end{enumerate}
 
     \item \textbf{Bandwidth costs.} The cost of shuttling data for audio-visual applications can be substantial. Shuttling data generally also means greater latency and lower reliability. The standard ways of reducing bandwidth costs include compression and downsampling. For instance, the resolution of a frame that is needed for accurate prediction may be lower than the resolution at which the image or video is captured.
@@ -149,7 +150,7 @@ The five most common infrastructure-related mistakes that startups make are:
     
     \item \textbf{Not carefully modeling how costs will increase with scale.} The growth in costs in infrastructure is often non-linear. Before the marginal costs come down, they often increase. If you do not carefully model the costs, the rise in costs will likely come as a shock, leaving little time for crafting an effective mitigation strategy.  
     
-    \item \textbf{Ignorance of cost optimization opportunities.} Simple principles of infrastructure savings—volume discounting, e.g., using forecasting to buy compute in bulk, auto-scaling, using resources during times when they are cheaper, e.g., training costs can be brought down by 80—90\% by using spot instances but require the use of checkpointing, exist across the board. 
+    \item \textbf{Ignorance of cost optimization opportunities.} Forecasting demand can help you buy compute in bulk. For jobs that can tolerate interruptions, compare the cost of finishing the same job on spot and on-demand instances. Say a \$100 job costs \$80 in compute and \$20 in other expenses. If the hourly rate falls by 80\% but interruptions add 25\% to billed hours, compute costs \$20. With other expenses unchanged, the job costs \$40, a saving of 60\%. Checkpointing can reduce the work lost to interruptions.
     
     \item \textbf{False Optimization.} Companies sometimes just move the pain than save money. For instance, some companies do not enable logs because of concerns about storage expenses. (These concerns can be overcome by setting up ways to archive and eventually delete the logs.) And the consequence is that it is much harder (and takes much longer) to diagnose errors.
 
@@ -236,11 +237,11 @@ Like other logic built on the assumption that data distribution is stationary, e
 
     \item \textbf{Error on annotated data.} In supervised learning applications, one way to diagnose if there is a problem is to continuously annotate new data. To trigger an investigation, one heuristic is that performance on the latest batch is worse than previous batches. Usually, we only annotate a small sample each time period, and sampling variability alone could cause the metrics to fluctuate. To address that, we can smooth the estimates and adjust them for known-knowns. For instance, if you have a model that predicts the ETA of the truck, you may want to adjust for scenarios where the prediction is known to be worse, e.g., the proportion of truck loads that are scheduled to pick up a load during peak hours.
     
-    \item \textbf{Distribution of model prediction confidence intervals.} Detect drift indirectly by nonparametrically testing the width of the confidence intervals.
+    \item \textbf{Distribution of model prediction confidence intervals.} A change in interval widths can flag a change in what the model reports. If travel times change for the same trips, the model may report the same intervals and miss more arrivals. Keep checking errors on newly annotated data even when widths are stable.
     
     \item \textbf{Out of range.} Monitor the entry of new classes (or in the case of continuous variables, whether the values are beyond the previously observed range) in the dependent and the independent variables. 
     
-    \item \textbf{Concept drift.} Is the composition of a class changing? The ways to detect it include monitoring the covariance, correlation, clusters, etc. in a class.
+    \item \textbf{Concept drift.} Has the relationship between inputs and outcomes changed? For instance, compare observed travel times for similar trips across periods.
     
     \item \textbf{Data drift.} In our experience, monitoring generic aspects of the covariates has not been particularly fruitful in detecting or root-causing errors. But it is a good data hygiene practice. Methods like tracking reconstruction error have proven more effective \citep{zavrtanik2021reconstruction}.
 
